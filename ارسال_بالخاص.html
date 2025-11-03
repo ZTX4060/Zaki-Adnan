@@ -1,0 +1,144 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>إرسال بالخاص — تجربة</title>
+  <style>
+    :root{ --bg:#0f1724; --card:#0b1220; --accent:#ef4444; --muted:#94a3b8; --glass: rgba(255,255,255,0.03)}
+    *{box-sizing:border-box}
+    body{font-family: "Segoe UI", Tahoma, Arial, Noto Sans Arabic, sans-serif; background:linear-gradient(180deg,#071022 0%, #071827 100%); color:#e6eef8; min-height:100vh; display:flex; align-items:center; justify-content:center; padding:24px}
+    .app{width:100%; max-width:720px}
+
+    .card{background:var(--card); border-radius:14px; padding:18px; box-shadow:0 6px 24px rgba(2,6,23,0.6);}
+    .header{display:flex; gap:12px; align-items:center;}
+    .lock{width:46px;height:46px;border-radius:10px;background:var(--glass);display:flex;align-items:center;justify-content:center}
+    .title{font-weight:700;font-size:18px}
+    .sub{color:var(--muted); font-size:13px}
+
+    .composer{margin-top:14px;display:flex;gap:8px;align-items:center}
+    .input-wrap{flex:1;display:flex;gap:8px;align-items:center;background:rgba(255,255,255,0.02);padding:10px;border-radius:10px}
+    input[type="text"]{flex:1;background:transparent;border:0;outline:0;color:inherit;font-size:15px;padding:6px}
+    button.send{background:linear-gradient(90deg,#06b6d4, #3b82f6);border:0;color:white;padding:10px 14px;border-radius:8px;font-weight:700;cursor:pointer}
+    button.send:active{transform:translateY(1px)}
+
+    .feed{margin-top:18px;display:flex;flex-direction:column;gap:10px}
+    .msg{display:flex;gap:10px;align-items:center;padding:12px;border-radius:10px;background:rgba(255,255,255,0.02);}
+    .msg .controls{display:flex;gap:8px;align-items:center}
+    .badge{padding:6px 8px;border-radius:8px;background:var(--accent);color:white;font-weight:700;cursor:pointer}
+    .badge.read{background:#22c55e}
+    .txt{flex:1;font-size:15px}
+    .txt.read{text-decoration:line-through;color:var(--muted)}
+    .trash{background:transparent;border:0;color:var(--muted);cursor:pointer;font-size:14px}
+
+    .small{font-size:12px;color:var(--muted)}
+
+    /* responsive */
+    @media(max-width:480px){.card{padding:12px}.title{font-size:16px}}
+  </style>
+</head>
+<body>
+  <div class="app">
+    <div class="card" role="application">
+      <div class="header">
+        <div class="lock" aria-hidden>
+          <!-- lock SVG -->
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <path d="M12 15a1.5 1.5 0 100-3 1.5 1.5 0 000 3z" fill="#fff" opacity="0.95"/>
+            <rect x="5" y="10" width="14" height="9" rx="2" stroke="#fff" stroke-opacity="0.12" fill="rgba(255,255,255,0.03)"/>
+            <path d="M8 10V8a4 4 0 118 0v2" stroke="#fff" stroke-opacity="0.12" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+        </div>
+        <div>
+          <div class="title">إرسال بالخاص</div>
+          <div class="sub">اكتب كلمة واضغط إرسال — تولي مسجلة تحت</div>
+        </div>
+      </div>
+
+      <div class="composer">
+        <div class="input-wrap">
+          <input id="textInput" type="text" placeholder="اكتب هنا..." aria-label="نص الرسالة">
+          <button id="sendBtn" class="send">إرسال</button>
+        </div>
+        <div class="small">مرئي لصاحب الجلسة</div>
+      </div>
+
+      <div id="feed" class="feed" aria-live="polite">
+        <!-- messages appear here -->
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const sendBtn = document.getElementById('sendBtn');
+    const input = document.getElementById('textInput');
+    const feed = document.getElementById('feed');
+
+    function createMsgElement(text){
+      const el = document.createElement('div');
+      el.className = 'msg';
+
+      // قراءة badge (red lock)
+      const readBtn = document.createElement('button');
+      readBtn.className = 'badge';
+      readBtn.textContent = 'قراءة';
+      readBtn.title = 'علم كمقروء';
+      readBtn.addEventListener('click', ()=> toggleRead(readBtn, txt));
+
+      // text
+      const txt = document.createElement('div');
+      txt.className = 'txt';
+      txt.textContent = text;
+
+      // controls (trash)
+      const controls = document.createElement('div');
+      controls.className = 'controls';
+
+      const trash = document.createElement('button');
+      trash.className = 'trash';
+      trash.innerHTML = 'حذف';
+      trash.title = 'حذف الرسالة';
+      trash.addEventListener('click', ()=> el.remove());
+
+      controls.appendChild(trash);
+
+      // assemble: badge on the right (rtl) then text then controls
+      el.appendChild(readBtn);
+      el.appendChild(txt);
+      el.appendChild(controls);
+
+      return el;
+    }
+
+    function toggleRead(btn, textEl){
+      const isRead = textEl.classList.toggle('read');
+      if(isRead){
+        btn.classList.remove('badge');
+        btn.classList.add('read');
+        btn.textContent = 'تم القراءة';
+      } else {
+        btn.classList.remove('read');
+        btn.classList.add('badge');
+        btn.textContent = 'قراءة';
+      }
+    }
+
+    sendBtn.addEventListener('click', ()=>{
+      const v = input.value.trim();
+      if(!v) return;
+      const msg = createMsgElement(v);
+      feed.prepend(msg); // newest on top
+      input.value = '';
+      input.focus();
+    });
+
+    // allow enter to send
+    input.addEventListener('keydown', (e)=>{
+      if(e.key === 'Enter') sendBtn.click();
+    });
+
+    // example: simulate a message from friend (optional)
+    // const demo = createMsgElement('مثال: كلمة من صاحب آخر'); demo.querySelector('.trash').style.display='none'; feed.appendChild(demo);
+  </script>
+</body>
+</html>
